@@ -169,14 +169,28 @@
 
   <script>
     (function () {
-      var BASE_ADJUST = "https://app.adjust.com/1sbt9t4g_1skjnuad";
+      // Optional analytics configuration (leave empty string when unused).
+      var CONFIG = {
+        GA4_MEASUREMENT_ID: "",
+        CLOUDFLARE_BEACON_TOKEN: ""
+      };
+
+      var ALLOWED_TOKENS = {
+        "1sbt9t4g_1skjnuad": true, // official_social_media
+        "234aeaf7_2354kku9": true  // inhouse_promotion
+      };
+      var DEFAULT_TOKEN = "1sbt9t4g_1skjnuad";
       var DEFAULT_CAMPAIGN = "tiktok-ai-tutorial";
       var SAFE_PARAM = /^[a-zA-Z0-9._-]{1,128}$/;
 
       var qs = new URLSearchParams(window.location.search);
+      var rawToken = qs.get("token");
+      var token = rawToken && ALLOWED_TOKENS[rawToken] ? rawToken : DEFAULT_TOKEN;
+
       var out = new URLSearchParams();
       var campaign = qs.get("campaign");
-      out.set("campaign", campaign && SAFE_PARAM.test(campaign) ? campaign : DEFAULT_CAMPAIGN);
+      var defaultCampaign = token === "234aeaf7_2354kku9" ? "inhouse_bio" : DEFAULT_CAMPAIGN;
+      out.set("campaign", campaign && SAFE_PARAM.test(campaign) ? campaign : defaultCampaign);
 
       ["adgroup", "creative"].forEach(function (key) {
         var val = qs.get(key);
@@ -185,7 +199,7 @@
         }
       });
 
-      var target = BASE_ADJUST + "?" + out.toString();
+      var target = "https://app.adjust.com/" + token + "?" + out.toString();
       var directBtn = document.getElementById("direct-btn");
       var iosManual = document.getElementById("ios-manual");
       directBtn.href = target;
@@ -194,21 +208,109 @@
       var ua = navigator.userAgent || "";
       var isPreview = qs.get("preview") === "tiktok";
       var isIOS = isPreview || /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      var isTikTok = isPreview || /musical_ly|TikTok|BytedanceWebview|trill/i.test(ua);
       var isAndroid = !isPreview && /Android/i.test(ua);
+      var isTikTok = isPreview || /musical_ly|TikTok|BytedanceWebview|trill/i.test(ua);
+      var isInstagram = !isPreview && /Instagram/i.test(ua);
+      var isYouTube = !isPreview && /YouTube/i.test(ua);
 
-      if (isIOS && isTikTok) {
+      var sourceApp = isTikTok ? "tiktok" : (isInstagram ? "instagram" : (isYouTube ? "youtube" : "external"));
+      var deviceOS = isIOS ? "ios" : (isAndroid ? "android" : "desktop");
+      var needsBreakout = isIOS && isTikTok;
+
+      var analyticsLoaded = false;
+      function injectAnalyticsScripts(onReady) {
+        if (analyticsLoaded) {
+          if (onReady) onReady();
+          return;
+        }
+        analyticsLoaded = true;
+        var pending = 0;
+        var finished = false;
+        function done() {
+          if (finished) return;
+          pending--;
+          if (pending <= 0) {
+            finished = true;
+            if (onReady) onReady();
+          }
+        }
+
+        if (CONFIG.GA4_MEASUREMENT_ID) {
+          pending++;
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+          window.gtag("js", new Date());
+          window.gtag("config", CONFIG.GA4_MEASUREMENT_ID, { send_page_view: true, transport_type: "beacon" });
+          var gaScript = document.createElement("script");
+          gaScript.async = true;
+          gaScript.onload = done;
+          gaScript.onerror = done;
+          gaScript.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(CONFIG.GA4_MEASUREMENT_ID);
+          document.head.appendChild(gaScript);
+        }
+        if (CONFIG.CLOUDFLARE_BEACON_TOKEN) {
+          pending++;
+          var cfScript = document.createElement("script");
+          cfScript.defer = true;
+          cfScript.onload = done;
+          cfScript.onerror = done;
+          cfScript.src = "https://static.cloudflareinsights.com/beacon.min.js";
+          cfScript.setAttribute("data-cf-beacon", JSON.stringify({ token: CONFIG.CLOUDFLARE_BEACON_TOKEN }));
+          document.head.appendChild(cfScript);
+        }
+        if (pending === 0 && onReady) {
+          onReady();
+        } else if (onReady) {
+          setTimeout(function () {
+            if (!finished) {
+              finished = true;
+              onReady();
+            }
+          }, 500);
+        }
+      }
+
+      function emitEvent(eventName) {
+        if (CONFIG.GA4_MEASUREMENT_ID && window.gtag) {
+          window.gtag("event", eventName, {
+            adjust_token: token,
+            adjust_campaign: out.get("campaign"),
+            adjust_adgroup: out.get("adgroup") || "(none)",
+            source_app: sourceApp,
+            device_os: deviceOS,
+            needs_breakout: needsBreakout,
+            transport_type: "beacon"
+          });
+        }
+      }
+
+      var hasAnalytics = Boolean(CONFIG.GA4_MEASUREMENT_ID || CONFIG.CLOUDFLARE_BEACON_TOKEN);
+      directBtn.addEventListener("click", function () { emitEvent("bio_manual_click"); });
+      iosManual.addEventListener("click", function () { emitEvent("bio_manual_click"); });
+
+      if (needsBreakout) {
         document.getElementById("top-tip").style.display = "flex";
         document.getElementById("title").textContent = "Open in Safari to Download";
         document.getElementById("desc").textContent = "TikTok blocks direct App Store links inside its app.";
         document.getElementById("tiktok-ios").style.display = "block";
         document.getElementById("direct-wrap").style.display = "none";
+        if (hasAnalytics) {
+          injectAnalyticsScripts();
+          emitEvent("bio_breakout_guide");
+        }
       } else {
         if (isAndroid && isTikTok) {
           document.getElementById("android-note").style.display = "inline-block";
         }
         if (!isPreview) {
-          window.location.replace(target);
+          if (hasAnalytics) {
+            injectAnalyticsScripts(function () {
+              setTimeout(function () { window.location.replace(target); }, 80);
+            });
+            emitEvent("bio_store_redirect");
+          } else {
+            window.location.replace(target);
+          }
         }
       }
     })();
