@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Download Fotor AI</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111318;
+      --muted: #5b616e;
+      --border: #e5e7eb;
+      --accent: #111318;
+      --soft: #f2f4f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+    }
+    .top-pointer {
+      position: fixed;
+      top: 12px;
+      right: 16px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+    }
+    .top-pointer::after {
+      content: "";
+      position: absolute;
+      top: -6px;
+      right: 16px;
+      width: 12px;
+      height: 12px;
+      background: var(--accent);
+      transform: rotate(45deg);
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 22px 24px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(17, 19, 24, 0.06);
+    }
+    .mark {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: #111318;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+    .desc {
+      margin: 0 0 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .steps {
+      text-align: left;
+      display: grid;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .step {
+      background: var(--soft);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .num {
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .sub-link {
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div id="top-tip" class="top-pointer">Tap "..." -&gt; Open in browser</div>
+
+  <main class="card">
+    <div class="mark">F</div>
+    <h1 id="title">Opening Fotor App...</h1>
+    <p id="desc" class="desc">Redirecting you to the official store.</p>
+
+    <div id="tiktok-ios" style="display:none;">
+      <div class="steps">
+        <div class="step">
+          <span class="num">1</span>
+          <span>Tap <strong>...</strong> at the top right corner</span>
+        </div>
+        <div class="step">
+          <span class="num">2</span>
+          <span>Tap <strong>Open in browser</strong> (Safari)</span>
+        </div>
+      </div>
+      <a id="ios-manual" class="sub-link" href="https://app.adjust.com/1sbt9t4g_1skjnuad?campaign=tiktok-ai-tutorial">Already in Safari? Tap here to download</a>
+    </div>
+
+    <div id="direct-wrap">
+      <a id="direct-btn" class="btn" href="https://app.adjust.com/1sbt9t4g_1skjnuad?campaign=tiktok-ai-tutorial">Download Fotor</a>
+      <span id="android-note" class="sub-link" style="display:none;text-decoration:none;">If store doesn't open, tap "..." -&gt; Open in browser</span>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var BASE_ADJUST = "https://app.adjust.com/1sbt9t4g_1skjnuad";
+      var DEFAULT_CAMPAIGN = "tiktok-ai-tutorial";
+      var SAFE_PARAM = /^[a-zA-Z0-9._-]{1,128}$/;
+
+      var qs = new URLSearchParams(window.location.search);
+      var out = new URLSearchParams();
+      var campaign = qs.get("campaign");
+      out.set("campaign", campaign && SAFE_PARAM.test(campaign) ? campaign : DEFAULT_CAMPAIGN);
+
+      ["adgroup", "creative"].forEach(function (key) {
+        var val = qs.get(key);
+        if (val && SAFE_PARAM.test(val)) {
+          out.set(key, val);
+        }
+      });
+
+      var target = BASE_ADJUST + "?" + out.toString();
+      var directBtn = document.getElementById("direct-btn");
+      var iosManual = document.getElementById("ios-manual");
+      directBtn.href = target;
+      iosManual.href = target;
+
+      var ua = navigator.userAgent || "";
+      var isPreview = qs.get("preview") === "tiktok";
+      var isIOS = isPreview || /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var isTikTok = isPreview || /musical_ly|TikTok|BytedanceWebview|trill/i.test(ua);
+      var isAndroid = !isPreview && /Android/i.test(ua);
+
+      if (isIOS && isTikTok) {
+        document.getElementById("top-tip").style.display = "flex";
+        document.getElementById("title").textContent = "Open in Safari to Download";
+        document.getElementById("desc").textContent = "TikTok blocks direct App Store links inside its app.";
+        document.getElementById("tiktok-ios").style.display = "block";
+        document.getElementById("direct-wrap").style.display = "none";
+      } else {
+        if (isAndroid && isTikTok) {
+          document.getElementById("android-note").style.display = "inline-block";
+        }
+        if (!isPreview) {
+          window.location.replace(target);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
