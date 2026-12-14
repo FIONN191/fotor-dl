@@ -1,11 +1,13 @@
-# Fotor Bio Landing Page (Safari Breakout + Adjust Attribution)
+# Fotor Bio Landing Page (Safari Breakout + Adjust + Cloudflare Web Analytics)
 
 Static single-file redirect and Safari breakout guide (`index.html`) for TikTok / Instagram bio links without a verified Business Account App button.
 
-## Behavior
+## Analytics Configured
 
-- **TikTok iOS WebView** (`musical_ly`, `TikTok`, `BytedanceWebview`, `trill`): Displays an instructional overlay prompting the user to tap `...` -> `Open in browser` (Safari), avoiding TikTok's blocked `apps.apple.com` / `itms-apps*://` navigation.
-- **External Browsers / Android / Desktop**: Redirects to the target Adjust tracking link while preserving campaign attribution parameters.
+- **Cloudflare Web Analytics** is pre-configured for `fionn191.github.io` (`token: e04eca5c9096423bb26137a9eb4b6b28`).
+- Because Cloudflare Web Analytics strips query strings, `index.html` temporarily records a virtual path before loading `beacon.min.js` (`spa: false`), then restores the original URL:
+  - `/fotor-dl/v/<source_app>/<device_os>/<campaign>[/<adgroup>]`
+  - Example: `/fotor-dl/v/tiktok/ios/inhouse_bio/RosieDiary` (TikTok iOS guide shown) vs `/fotor-dl/v/external/ios/inhouse_bio/RosieDiary` (Safari breakout completed and redirecting to Adjust).
 
 ## Whitelisted Adjust Tokens & Parameters
 
@@ -15,23 +17,8 @@ Static single-file redirect and Safari breakout guide (`index.html`) for TikTok 
 - `campaign` (optional, overrides default campaign)
 - `adgroup` (optional, e.g. account handle like `RosieDiary`)
 - `creative` (optional)
-- `preview=tiktok` (forces the TikTok iOS guide view on desktop for UI review)
-
-### Examples
-
-- Default (`official_social_media`):
-  `https://fionn191.github.io/fotor-dl/?campaign=tiktok_acc1`
-- In-house matrix account (`inhouse_promotion`):
-  `https://fionn191.github.io/fotor-dl/?token=234aeaf7_2354kku9&campaign=inhouse_bio&adgroup=RosieDiary`
-
-## Enabling Click & Source Analytics
-
-Edit `CONFIG` at the top of the `<script>` in `index.html`:
-
-- Set `GA4_MEASUREMENT_ID` (e.g. `G-XXXXXXXXXX`) to log `bio_breakout_guide`, `bio_store_redirect`, and `bio_manual_click` events with `adjust_token`, `adjust_campaign`, `adjust_adgroup`, `source_app`, and `device_os`.
-- Or set `CLOUDFLARE_BEACON_TOKEN` for Cloudflare Web Analytics.
-- When either is set, external redirects wait 220 ms so beacons flush reliably.
+- `preview=tiktok` (forces the TikTok iOS guide view on desktop without firing analytics)
 
 ## Self-Hosting on Company Domain
 
-Deploy `index.html` as a static file under any path (for example `https://www.fotor.com/go/tiktok/`). No build step or external assets required.
+Deploy `index.html` as a static file under any path (for example `https://www.fotor.com/go/tiktok/`) and update `CONFIG.CLOUDFLARE_BEACON_TOKEN` or `CONFIG.GA4_MEASUREMENT_ID` if moving to a different Cloudflare site/domain.

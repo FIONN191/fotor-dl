@@ -169,10 +169,9 @@
 
   <script>
     (function () {
-      // Optional analytics configuration (leave empty string when unused).
       var CONFIG = {
         GA4_MEASUREMENT_ID: "",
-        CLOUDFLARE_BEACON_TOKEN: ""
+        CLOUDFLARE_BEACON_TOKEN: "e04eca5c9096423bb26137a9eb4b6b28"
       };
 
       var ALLOWED_TOKENS = {
@@ -183,6 +182,8 @@
       var DEFAULT_CAMPAIGN = "tiktok-ai-tutorial";
       var SAFE_PARAM = /^[a-zA-Z0-9._-]{1,128}$/;
 
+      var originalUrl = window.location.href;
+      var basePath = window.location.pathname.replace(/\/index\.html$/, "").replace(/\/$/, "");
       var qs = new URLSearchParams(window.location.search);
       var rawToken = qs.get("token");
       var token = rawToken && ALLOWED_TOKENS[rawToken] ? rawToken : DEFAULT_TOKEN;
@@ -190,12 +191,15 @@
       var out = new URLSearchParams();
       var campaign = qs.get("campaign");
       var defaultCampaign = token === "234aeaf7_2354kku9" ? "inhouse_bio" : DEFAULT_CAMPAIGN;
-      out.set("campaign", campaign && SAFE_PARAM.test(campaign) ? campaign : defaultCampaign);
+      var activeCampaign = campaign && SAFE_PARAM.test(campaign) ? campaign : defaultCampaign;
+      out.set("campaign", activeCampaign);
 
+      var activeAdgroup = "";
       ["adgroup", "creative"].forEach(function (key) {
         var val = qs.get(key);
         if (val && SAFE_PARAM.test(val)) {
           out.set(key, val);
+          if (key === "adgroup") activeAdgroup = val;
         }
       });
 
@@ -217,6 +221,26 @@
       var deviceOS = isIOS ? "ios" : (isAndroid ? "android" : "desktop");
       var needsBreakout = isIOS && isTikTok;
 
+      // Cloudflare Web Analytics strips query strings; encode channel/campaign/adgroup into a temporary virtual path before beacon loads.
+      var trackPath = basePath + "/v/" + sourceApp + "/" + deviceOS + "/" + encodeURIComponent(activeCampaign) + (activeAdgroup ? "/" + encodeURIComponent(activeAdgroup) : "");
+      var pathSwapped = false;
+      function swapTrackPath() {
+        try {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", trackPath);
+            pathSwapped = true;
+          }
+        } catch (e) {}
+      }
+      function restoreOriginalUrl() {
+        try {
+          if (pathSwapped && window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", originalUrl);
+            pathSwapped = false;
+          }
+        } catch (e) {}
+      }
+
       var analyticsLoaded = false;
       function injectAnalyticsScripts(onReady) {
         if (analyticsLoaded) {
@@ -224,15 +248,21 @@
           return;
         }
         analyticsLoaded = true;
+        swapTrackPath();
+
         var pending = 0;
         var finished = false;
-        function done() {
+        function complete() {
           if (finished) return;
-          pending--;
-          if (pending <= 0) {
-            finished = true;
+          finished = true;
+          setTimeout(function () {
+            restoreOriginalUrl();
             if (onReady) onReady();
-          }
+          }, 180);
+        }
+        function onAssetDone() {
+          pending--;
+          if (pending <= 0) complete();
         }
 
         if (CONFIG.GA4_MEASUREMENT_ID) {
@@ -243,30 +273,27 @@
           window.gtag("config", CONFIG.GA4_MEASUREMENT_ID, { send_page_view: true, transport_type: "beacon" });
           var gaScript = document.createElement("script");
           gaScript.async = true;
-          gaScript.onload = done;
-          gaScript.onerror = done;
+          gaScript.onload = onAssetDone;
+          gaScript.onerror = onAssetDone;
           gaScript.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(CONFIG.GA4_MEASUREMENT_ID);
           document.head.appendChild(gaScript);
         }
+
         if (CONFIG.CLOUDFLARE_BEACON_TOKEN) {
           pending++;
           var cfScript = document.createElement("script");
           cfScript.defer = true;
-          cfScript.onload = done;
-          cfScript.onerror = done;
+          cfScript.onload = onAssetDone;
+          cfScript.onerror = onAssetDone;
           cfScript.src = "https://static.cloudflareinsights.com/beacon.min.js";
-          cfScript.setAttribute("data-cf-beacon", JSON.stringify({ token: CONFIG.CLOUDFLARE_BEACON_TOKEN }));
+          cfScript.setAttribute("data-cf-beacon", JSON.stringify({ token: CONFIG.CLOUDFLARE_BEACON_TOKEN, spa: false }));
           document.head.appendChild(cfScript);
         }
-        if (pending === 0 && onReady) {
-          onReady();
-        } else if (onReady) {
-          setTimeout(function () {
-            if (!finished) {
-              finished = true;
-              onReady();
-            }
-          }, 500);
+
+        if (pending === 0) {
+          complete();
+        } else {
+          setTimeout(complete, 650);
         }
       }
 
@@ -274,8 +301,8 @@
         if (CONFIG.GA4_MEASUREMENT_ID && window.gtag) {
           window.gtag("event", eventName, {
             adjust_token: token,
-            adjust_campaign: out.get("campaign"),
-            adjust_adgroup: out.get("adgroup") || "(none)",
+            adjust_campaign: activeCampaign,
+            adjust_adgroup: activeAdgroup || "(none)",
             source_app: sourceApp,
             device_os: deviceOS,
             needs_breakout: needsBreakout,
@@ -284,7 +311,7 @@
         }
       }
 
-      var hasAnalytics = Boolean(CONFIG.GA4_MEASUREMENT_ID || CONFIG.CLOUDFLARE_BEACON_TOKEN);
+      var hasAnalytics = !isPreview && Boolean(CONFIG.GA4_MEASUREMENT_ID || CONFIG.CLOUDFLARE_BEACON_TOKEN);
       directBtn.addEventListener("click", function () { emitEvent("bio_manual_click"); });
       iosManual.addEventListener("click", function () { emitEvent("bio_manual_click"); });
 
@@ -305,7 +332,7 @@
         if (!isPreview) {
           if (hasAnalytics) {
             injectAnalyticsScripts(function () {
-              setTimeout(function () { window.location.replace(target); }, 80);
+              window.location.replace(target);
             });
             emitEvent("bio_store_redirect");
           } else {
