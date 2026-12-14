@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Fotor iOS Jump Test</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f6f7f9;
+      color: #111318;
+      padding: 28px 16px;
+    }
+    .wrap {
+      max-width: 400px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 22px 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 18px; }
+    p { margin: 0 0 16px; font-size: 13px; color: #5b616e; line-height: 1.45; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      background: #111318;
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+    }
+    .btn span {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      opacity: 0.75;
+      margin-top: 2px;
+      word-break: break-all;
+    }
+    .ua {
+      margin-top: 14px;
+      padding: 10px;
+      background: #f2f4f7;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #4b5563;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>TikTok iOS Tap Test</h1>
+    <p>Tap each button inside TikTok iOS. If any opens App Store or Safari directly, report which number worked.</p>
+
+    <a class="btn" data-track="1" href="itms-appss://apps.apple.com/app/id440159265?mt=8">
+      1. itms-appss:// (App Store scheme)
+      <span>itms-appss://apps.apple.com/app/id440159265?mt=8</span>
+    </a>
+
+    <a class="btn" data-track="1" href="itms-apps://itunes.apple.com/app/id440159265">
+      2. itms-apps://itunes.apple.com (Legacy scheme)
+      <span>itms-apps://itunes.apple.com/app/id440159265</span>
+    </a>
+
+    <a class="btn" data-track="1" href="https://apps.apple.com/app/id440159265?mt=8">
+      3. https://apps.apple.com (Tap gesture)
+      <span>https://apps.apple.com/app/id440159265?mt=8</span>
+    </a>
+
+    <a class="btn" href="x-safari-https://app.adjust.com/1sbt9t4g_1skjnuad?campaign=tiktok-ai-tutorial">
+      4. x-safari-https:// (Force Safari scheme)
+      <span>x-safari-https://app.adjust.com/1sbt9t4g_1skjnuad?campaign=tiktok-ai-tutorial</span>
+    </a>
+
+    <a class="btn" href="https://app.adjust.com/1sbt9t4g_1skjnuad?campaign=tiktok-ai-tutorial">
+      5. Original Adjust link (Tap gesture)
+      <span>https://app.adjust.com/1sbt9t4g_1skjnuad?campaign=tiktok-ai-tutorial</span>
+    </a>
+
+    <div id="ua" class="ua"></div>
+  </div>
+  <script>
+    (function () {
+      var adjustUrl = "https://app.adjust.com/1sbt9t4g_1skjnuad?campaign=tiktok-ai-tutorial";
+      document.getElementById("ua").textContent = "UA: " + (navigator.userAgent || "unknown");
+      var links = document.querySelectorAll("a[data-track='1']");
+      for (var i = 0; i < links.length; i++) {
+        links[i].addEventListener("click", function () {
+          try { fetch(adjustUrl, { mode: "no-cors", keepalive: true }); } catch (e) {}
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
